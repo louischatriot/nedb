@@ -571,6 +571,9 @@ describe('Model', function () {
         modified = model.modify(obj, { $push: { arr: { $slice: 1 } } });
         assert.deepEqual(modified, { arr: ['hello'] });
 
+        modified = model.modify(obj, { $push: { arr: { $slice: 0 } } });
+        assert.deepEqual(modified, { arr: [] });
+
         (function () {
           modified = model.modify(obj, { $push: { arr: { $slice: 1, unauthorized: true } } });
         }).should.throw();
