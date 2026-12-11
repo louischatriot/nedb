@@ -165,6 +165,37 @@ describe('Indexes', function () {
         idx.getAll().length.should.equal(3);
       });
 
+      it('Deduplicates equal Date elements in an indexed array field', function () {
+        var d1 = new Date(1000)
+          , d2 = new Date(1000)
+          , d3 = new Date(2000)
+          , obj = { tf: [d1, d2, d3] }
+          , idx = new Index({ fieldName: 'tf', unique: true })
+          ;
+
+        idx.insert(obj);
+        idx.getAll().length.should.equal(2);
+        idx.getMatching(new Date(1000)).should.deep.equal([obj]);
+        idx.getMatching(new Date(2000)).should.deep.equal([obj]);
+
+        idx.remove(obj);
+        idx.getAll().length.should.equal(0);
+      });
+
+      it('Can index and remove an array field containing nested arrays', function () {
+        var obj = { tf: [[1, 2], [3, 4]] }
+          , idx = new Index({ fieldName: 'tf' })
+          ;
+
+        idx.insert(obj);
+        idx.getAll().length.should.equal(2);
+        assert.deepEqual(idx.tree.search([1, 2]), [obj]);
+        assert.deepEqual(idx.tree.search([3, 4]), [obj]);
+
+        idx.remove(obj);
+        idx.getAll().length.should.equal(0);
+      });
+
       it('The unique constraint holds across documents', function () {
         var obj = { tf: ['aa', 'aa'], really: 'yeah' }
           , obj2 = { tf: ['cc', 'aa', 'cc'], yes: 'indeed' }
