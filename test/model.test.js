@@ -388,6 +388,18 @@ describe('Model', function () {
 
         assert.deepEqual(modified, { nested: false });   // Object not modified as the nested field doesn't exist
       });
+
+      it('Deep-copies objects and arrays so mutating the update value does not affect the modified document', function () {
+        var obj = { _id: '1', nested: { a: 1 } }
+          , newNested = { a: 2, list: [1, 2] }
+          , modified = model.modify(obj, { $set: { nested: newNested } })
+          ;
+
+        newNested.a = 999;
+        newNested.list.push(3);
+
+        assert.deepEqual(modified, { _id: '1', nested: { a: 2, list: [1, 2] } });
+      });
     });   // End of '$set modifier'
 
     describe('$unset modifier', function () {
@@ -580,6 +592,22 @@ describe('Model', function () {
         }).should.throw();
       });
 
+      it('Deep-copies pushed objects so external mutation does not affect the modified document', function () {
+        var obj = { arr: [] }
+          , item1 = { a: 1 }
+          , item2 = { b: 2 }
+          , modified
+          ;
+
+        modified = model.modify(obj, { $push: { arr: item1 } });
+        item1.a = 99;
+        assert.deepEqual(modified, { arr: [{ a: 1 }] });
+
+        modified = model.modify(obj, { $push: { arr: { $each: [item2] } } });
+        item2.b = 88;
+        assert.deepEqual(modified, { arr: [{ b: 2 }] });
+      });
+
     });   // End of '$push modifier'
 
     describe('$addToSet modifier', function () {
@@ -594,6 +622,17 @@ describe('Model', function () {
         obj = { arr: ['hello'] };
         modified = model.modify(obj, { $addToSet: { arr: 'hello' } });
         assert.deepEqual(modified, { arr: ['hello'] });
+      });
+
+      it('Deep-copies added objects so external mutation does not affect the modified document', function () {
+        var obj = { arr: [] }
+          , item = { a: 1 }
+          , modified
+          ;
+
+        modified = model.modify(obj, { $addToSet: { arr: item } });
+        item.a = 99;
+        assert.deepEqual(modified, { arr: [{ a: 1 }] });
       });
 
       it('Can add an element to a non-existent set and will create the array', function () {
