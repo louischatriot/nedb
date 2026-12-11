@@ -1727,6 +1727,22 @@ describe('Database', function () {
 
     });   // ==== End of 'Update - Callback signature' ==== //
 
+    it('Altering an object after updating with $set does not mutate the stored document', function (done) {
+      var originalDoc = { _id: '1', object: { a: 1, b: 2 } };
+      d.insert(originalDoc, function (err) {
+        assert.isNull(err);
+        d.update({ _id: '1' }, { $set: { object: originalDoc.object } }, {}, function (err) {
+          assert.isNull(err);
+          originalDoc.object.c = 3;
+          d.findOne({ _id: '1' }, function (err, doc) {
+            assert.isNull(err);
+            assert.deepEqual(doc, { _id: '1', object: { a: 1, b: 2 } });
+            done();
+          });
+        });
+      });
+    });
+
   });   // ==== End of 'Update' ==== //
 
 
